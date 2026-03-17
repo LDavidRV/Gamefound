@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gamefound Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Sora:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+--bg:#0a0a0f;--surface:#12131a;--surface2:#1a1b25;--surface3:#22232f;
+--border:#2a2b3a;--border-hover:#3a3b5a;
+--text:#e2e4f0;--text-dim:#6b6e8a;--text-muted:#4a4d65;
+--accent:#c084fc;--accent-dim:rgba(192,132,252,0.12);--accent-glow:rgba(192,132,252,0.2);
+--green:#34d399;--green-dim:rgba(52,211,153,0.12);
+--amber:#fbbf24;--amber-dim:rgba(251,191,36,0.12);
+--red:#f87171;--red-dim:rgba(248,113,113,0.12);
+--blue:#60a5fa;--blue-dim:rgba(96,165,250,0.12);
+--cyan:#22d3ee;--cyan-dim:rgba(34,211,238,0.12);
+--pink:#f472b6;--pink-dim:rgba(244,114,182,0.12);
+--radius:12px;
+}
+body{font-family:'Sora',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+.app{max-width:900px;margin:0 auto;padding:16px 16px 60px}
+
+.header{padding:32px 0 8px;text-align:center}
+.header h1{font-size:28px;font-weight:800;letter-spacing:-0.5px;background:linear-gradient(135deg,#c084fc,#60a5fa,#34d399);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.header p{color:var(--text-dim);font-size:13px;margin-top:4px}
+
+.stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:20px 0}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;text-align:center}
+.stat-val{font-family:'JetBrains Mono',monospace;font-size:22px;font-weight:700}
+.stat-val.money{color:var(--amber)}
+.stat-val.paid{color:var(--green)}
+.stat-val.count{color:var(--accent)}
+.stat-label{font-size:11px;color:var(--text-dim);margin-top:4px;text-transform:uppercase;letter-spacing:0.5px}
+
+.tabs{display:flex;gap:4px;background:var(--surface);border-radius:10px;padding:3px;margin:20px 0 16px;border:1px solid var(--border)}
+.tab{flex:1;padding:10px;text-align:center;font-size:13px;font-weight:600;color:var(--text-dim);border-radius:8px;cursor:pointer;transition:all 0.2s;-webkit-tap-highlight-color:transparent}
+.tab.active{background:var(--accent);color:white}
+
+.panel{display:none}
+.panel.active{display:block}
+
+.upcoming-title{font-size:14px;font-weight:700;color:var(--text-dim);margin:16px 0 10px;text-transform:uppercase;letter-spacing:0.5px}
+
+.upcoming-item{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin-bottom:8px;transition:border-color 0.2s}
+.upcoming-item:hover{border-color:var(--border-hover)}
+.upcoming-date{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:600;color:var(--amber);min-width:70px}
+.upcoming-name{flex:1;font-size:14px;font-weight:500}
+.upcoming-amount{font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:700;color:var(--text)}
+.upcoming-tag{font-size:11px;padding:3px 8px;border-radius:6px;font-weight:600}
+.tag-due{background:var(--amber-dim);color:var(--amber)}
+.tag-overdue{background:var(--red-dim);color:var(--red)}
+.tag-paid{background:var(--green-dim);color:var(--green)}
+.tag-soon{background:var(--blue-dim);color:var(--blue)}
+
+.month-group{margin-bottom:20px}
+.month-label{font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;padding-left:4px}
+.month-total{float:right;color:var(--amber)}
+
+.project-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:12px;overflow:hidden;transition:border-color 0.2s}
+.project-card:hover{border-color:var(--border-hover)}
+.project-top{padding:16px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.project-row{display:flex;justify-content:space-between;align-items:center}
+.project-name{font-size:15px;font-weight:700}
+.project-creator{font-size:12px;color:var(--text-dim);margin-top:2px}
+.project-total{font-family:'JetBrains Mono',monospace;font-size:16px;font-weight:700;text-align:right}
+.project-total .amount{color:var(--text)}
+.project-total .remaining{font-size:12px;color:var(--amber)}
+
+.progress-bar{height:6px;background:var(--surface3);border-radius:3px;margin-top:12px;overflow:hidden}
+.progress-fill{height:100%;border-radius:3px;transition:width 0.4s}
+.fill-green{background:linear-gradient(90deg,#34d399,#6ee7b7)}
+.fill-amber{background:linear-gradient(90deg,#fbbf24,#fde68a)}
+.fill-accent{background:linear-gradient(90deg,#c084fc,#a78bfa)}
+
+.pipeline{display:flex;gap:4px;margin-top:12px;flex-wrap:wrap}
+.pipe-step{font-size:10px;padding:4px 8px;border-radius:6px;font-weight:600;background:var(--surface3);color:var(--text-muted);border:1px solid transparent;transition:all 0.2s}
+.pipe-step.done{background:var(--green-dim);color:var(--green);border-color:rgba(52,211,153,0.2)}
+.pipe-step.current{background:var(--amber-dim);color:var(--amber);border-color:rgba(251,191,36,0.3);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.7}}
+
+.project-details{display:none;padding:0 16px 16px;border-top:1px solid var(--border)}
+.project-details.open{display:block}
+
+.detail-section{margin-top:12px}
+.detail-title{font-size:12px;font-weight:700;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px}
+
+.installment-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px}
+.installment-row:last-child{border-bottom:none}
+.inst-num{font-family:'JetBrains Mono',monospace;color:var(--text-muted);min-width:20px;font-size:12px}
+.inst-date{font-family:'JetBrains Mono',monospace;color:var(--text-dim);min-width:85px;font-size:12px}
+.inst-amount{font-family:'JetBrains Mono',monospace;font-weight:600;min-width:70px;text-align:right;font-size:13px}
+.inst-status{margin-left:auto}
+
+.status-select{background:var(--surface3);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:'Sora',sans-serif;font-size:12px;font-weight:600;padding:6px 10px;cursor:pointer;-webkit-appearance:none;appearance:none;min-width:140px}
+.status-select:focus{outline:none;border-color:var(--accent)}
+
+.extra-costs{margin-top:8px}
+.extra-row{display:flex;justify-content:space-between;font-size:13px;padding:4px 0;color:var(--text-dim)}
+.extra-row .val{font-family:'JetBrains Mono',monospace;font-weight:600;color:var(--text)}
+
+.notes-area{width:100%;background:var(--surface3);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'Sora',sans-serif;font-size:13px;padding:10px;min-height:60px;resize:vertical;margin-top:8px}
+.notes-area:focus{outline:none;border-color:var(--accent)}
+.notes-area::placeholder{color:var(--text-muted)}
+
+@media(max-width:600px){
+.stats-row{grid-template-columns:1fr 1fr 1fr}
+.stat-val{font-size:18px}
+.project-name{font-size:14px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="header">
+<h1>🎲 Gamefound Tracker</h1>
+<p>8 proyectos · Installments & Shipping</p>
+</div>
+<div class="stats-row">
+<div class="stat-card"><div class="stat-val money" id="s-remaining">$0</div><div class="stat-label">Pendiente</div></div>
+<div class="stat-card"><div class="stat-val paid" id="s-paid">$0</div><div class="stat-label">Pagado</div></div>
+<div class="stat-card"><div class="stat-val count" id="s-monthly">$0</div><div class="stat-label">Este mes</div></div>
+</div>
+<div class="tabs">
+<div class="tab active" onclick="showPanel('upcoming')">Próximos</div>
+<div class="tab" onclick="showPanel('projects')">Proyectos</div>
+<div class="tab" onclick="showPanel('calendar')">Calendario</div>
+</div>
+<div class="panel active" id="panel-upcoming"></div>
+<div class="panel" id="panel-projects"></div>
+<div class="panel" id="panel-calendar"></div>
+</div>
+
+<script>
+var PIPELINE = ['Pagando cuotas','Totalmente pagado','En producción','Enviado a USA','En casillero USA','Pagada importación CO','En camino a Colombia','Recibido'];
+
+var PROJECTS = [
+  {
+    id:'below',name:'B.E.L.O.W.: The Asylum',creator:'Awaken Realms',pledge:'Grand Rite Pledge',
+    totalPaid:84.64,totalRemaining:211.55,totalProject:296.19,currency:'USD',
+    status:'Pagando cuotas',
+    installments:[
+      {n:1,date:'2026-01-27',amount:42.33,status:'Paid'},
+      {n:2,date:'2026-02-27',amount:42.31,status:'Paid'},
+      {n:3,date:'2026-03-27',amount:42.31,status:'Scheduled'},
+      {n:4,date:'2026-04-27',amount:42.31,status:'Scheduled'},
+      {n:5,date:'2026-05-27',amount:42.31,status:'Scheduled'},
+      {n:6,date:'2026-06-27',amount:42.31,status:'Scheduled'},
+      {n:7,date:'2026-07-27',amount:42.31,status:'Scheduled'}
+    ],extras:[],notes:''
+  },
+  {
+    id:'dxgq',name:'Dragon Eclipse: The Grand Quest',creator:'Awaken Realms',pledge:'Tournament Champion Pledge',
+    totalPaid:115.64,totalRemaining:288.95,totalProject:404.59,currency:'USD',
+    status:'Pagando cuotas',
+    installments:[
+      {n:1,date:'2026-02-15',amount:57.85,status:'Paid'},
+      {n:2,date:'2026-03-15',amount:57.79,status:'Paid'},
+      {n:3,date:'2026-04-15',amount:57.79,status:'Scheduled'},
+      {n:4,date:'2026-05-15',amount:57.79,status:'Scheduled'},
+      {n:5,date:'2026-06-15',amount:57.79,status:'Scheduled'},
+      {n:6,date:'2026-07-15',amount:57.79,status:'Scheduled'},
+      {n:7,date:'2026-08-15',amount:57.79,status:'Scheduled'}
+    ],extras:[],notes:''
+  },
+  {
+    id:'gateway',name:'Gateway',creator:'Tentacula',pledge:'The Game',
+    totalPaid:10.14,totalRemaining:50.45,totalProject:60.59,currency:'USD',
+    status:'Pagando cuotas',
+    installments:[
+      {n:1,date:'2026-03-03',amount:10.14,status:'Paid'},
+      {n:2,date:'2026-04-03',amount:10.09,status:'Scheduled'},
+      {n:3,date:'2026-05-03',amount:10.09,status:'Scheduled'},
+      {n:4,date:'2026-06-03',amount:10.09,status:'Scheduled'},
+      {n:5,date:'2026-07-03',amount:10.09,status:'Scheduled'},
+      {n:6,date:'2026-08-03',amount:10.09,status:'Scheduled'}
+    ],extras:[],notes:''
+  },
+  {
+    id:'void',name:'The Void Unveiled: Echoes of Arkham',creator:'Dark Gate Games',pledge:'All In Big Box',
+    totalPaid:34.91,totalRemaining:244.09,totalProject:279.00,currency:'USD',
+    status:'Pagando cuotas',
+    installments:[
+      {n:1,date:'2026-03-05',amount:34.91,status:'Paid'},
+      {n:2,date:'2026-04-05',amount:34.87,status:'Scheduled'},
+      {n:3,date:'2026-05-05',amount:34.87,status:'Scheduled'},
+      {n:4,date:'2026-06-05',amount:34.87,status:'Scheduled'},
+      {n:5,date:'2026-07-05',amount:34.87,status:'Scheduled'},
+      {n:6,date:'2026-08-05',amount:34.87,status:'Scheduled'},
+      {n:7,date:'2026-09-05',amount:34.87,status:'Scheduled'},
+      {n:8,date:'2026-10-05',amount:34.87,status:'Scheduled'}
+    ],extras:[],notes:''
+  },
+  {
+    id:'labyrinth',name:'Labyrinth Chronicles',creator:'Awaken Realms',pledge:'All-in',
+    totalPaid:159.43,totalRemaining:0,totalProject:159.43,currency:'EUR',
+    status:'Totalmente pagado',
+    installments:[
+      {n:1,date:'2026-02-25',amount:159.43,status:'Paid'}
+    ],extras:[],notes:''
+  },
+  {
+    id:'cloudwar',name:'Cloud War Tales: Nuvitrum',creator:'PIF Games',pledge:'Deluxe All-In',
+    totalPaid:0,totalRemaining:150.60,totalProject:150.60,currency:'USD',
+    status:'Pagando cuotas',
+    installments:[
+      {n:1,date:'2026-03-16',amount:18.86,status:'Scheduled'},
+      {n:2,date:'2026-04-16',amount:18.82,status:'Scheduled'},
+      {n:3,date:'2026-05-16',amount:18.82,status:'Scheduled'},
+      {n:4,date:'2026-06-16',amount:18.82,status:'Scheduled'},
+      {n:5,date:'2026-07-16',amount:18.82,status:'Scheduled'},
+      {n:6,date:'2026-08-16',amount:18.82,status:'Scheduled'},
+      {n:7,date:'2026-09-16',amount:18.82,status:'Scheduled'},
+      {n:8,date:'2026-10-16',amount:18.82,status:'Scheduled'}
+    ],extras:[],notes:''
+  },
+  {
+    id:'skyempire',name:'Sky Empire - New Dawn',creator:'Greymarsh Games',pledge:'Purple Moon Child',
+    totalPaid:0,totalRemaining:329.09,totalProject:329.09,currency:'USD',
+    status:'Pagando cuotas',
+    installments:[
+      {n:1,date:'2026-04-05',amount:32.99,status:'Scheduled'},
+      {n:2,date:'2026-05-05',amount:32.90,status:'Scheduled'},
+      {n:3,date:'2026-06-05',amount:32.90,status:'Scheduled'},
+      {n:4,date:'2026-07-05',amount:32.90,status:'Scheduled'},
+      {n:5,date:'2026-08-05',amount:32.90,status:'Scheduled'},
+      {n:6,date:'2026-09-05',amount:32.90,status:'Scheduled'},
+      {n:7,date:'2026-10-05',amount:32.90,status:'Scheduled'},
+      {n:8,date:'2026-11-05',amount:32.90,status:'Scheduled'},
+      {n:9,date:'2026-12-05',amount:32.90,status:'Scheduled'},
+      {n:10,date:'2027-01-05',amount:32.90,status:'Scheduled'}
+    ],extras:[],notes:''
+  },
+  {
+    id:'dxoriginal',name:'Dragon Eclipse (Original)',creator:'Awaken Realms',pledge:'Dragon Guardian Edition',
+    totalPaid:372.36,totalRemaining:0,totalProject:397.36,currency:'USD',
+    status:'En casillero USA',
+    installments:[
+      {n:1,date:'2023-09-19',amount:372.36,status:'Paid'}
+    ],extras:[{label:'Rescate casillero',amount:25}],notes:'Llegó a dirección equivocada. Casillero lo está rescatando, en tránsito a dirección correcta. Costo rescate: $25 USD.'
+  }
+];
+
+function loadState(){
+  try{
+    var saved = JSON.parse(localStorage.getItem('gf-tracker') || '{}');
+    PROJECTS.forEach(function(p){
+      if(saved[p.id]){
+        if(saved[p.id].status) p.status = saved[p.id].status;
+        if(saved[p.id].notes !== undefined) p.notes = saved[p.id].notes;
+        if(saved[p.id].installments){
+          saved[p.id].installments.forEach(function(si,idx){
+            if(p.installments[idx]) p.installments[idx].status = si.status;
+          });
+        }
+      }
+    });
+  }catch(e){}
+}
+
+function saveState(){
+  var state = {};
+  PROJECTS.forEach(function(p){
+    state[p.id] = {
+      status: p.status,
+      notes: p.notes,
+      installments: p.installments.map(function(i){ return {status:i.status}; })
+    };
+  });
+  localStorage.setItem('gf-tracker', JSON.stringify(state));
+}
+
+function fmt(n){return '$'+n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,',')}
+function fmtShort(n){return '$'+Math.round(n).toLocaleString('en-US')}
+
+function parseDate(s){return new Date(s+'T12:00:00')}
+function fmtDate(s){
+  var d=parseDate(s);
+  var months=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+  return d.getDate()+' '+months[d.getMonth()];
+}
+function fmtDateFull(s){
+  var d=parseDate(s);
+  var months=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+  return d.getDate()+' '+months[d.getMonth()]+' '+d.getFullYear();
+}
+function monthKey(s){return s.substring(0,7)}
+function monthLabel(key){
+  var months=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  var parts=key.split('-');
+  return months[parseInt(parts[1])-1]+' '+parts[0];
+}
+
+function isThisMonth(s){
+  var now=new Date();
+  var d=parseDate(s);
+  return d.getMonth()===now.getMonth() && d.getFullYear()===now.getFullYear();
+}
+
+function daysDiff(s){
+  var now=new Date();now.setHours(0,0,0,0);
+  var d=parseDate(s);d.setHours(0,0,0,0);
+  return Math.ceil((d-now)/(1000*60*60*24));
+}
+
+function getTag(dateStr,status){
+  if(status==='Paid') return '<span class="upcoming-tag tag-paid">Pagado</span>';
+  var diff=daysDiff(dateStr);
+  if(diff<0) return '<span class="upcoming-tag tag-overdue">Vencido</span>';
+  if(diff===0) return '<span class="upcoming-tag tag-due">Hoy</span>';
+  if(diff<=7) return '<span class="upcoming-tag tag-soon">'+diff+'d</span>';
+  return '<span class="upcoming-tag" style="background:var(--surface3);color:var(--text-dim)">'+diff+'d</span>';
+}
+
+function updateStats(){
+  var totalRemaining=0, totalPaid=0, thisMonth=0;
+  PROJECTS.forEach(function(p){
+    p.installments.forEach(function(inst){
+      if(inst.status==='Paid'){totalPaid+=inst.amount}
+      else{totalRemaining+=inst.amount; if(isThisMonth(inst.date))thisMonth+=inst.amount}
+    });
+    p.extras.forEach(function(e){totalPaid+=e.amount});
+  });
+  document.getElementById('s-remaining').textContent=fmtShort(totalRemaining);
+  document.getElementById('s-paid').textContent=fmtShort(totalPaid);
+  document.getElementById('s-monthly').textContent=fmtShort(thisMonth);
+}
+
+function renderUpcoming(){
+  var all=[];
+  PROJECTS.forEach(function(p){
+    p.installments.forEach(function(inst){
+      if(inst.status!=='Paid') all.push({project:p.name,date:inst.date,amount:inst.amount,n:inst.n,total:p.installments.length});
+    });
+  });
+  all.sort(function(a,b){return a.date.localeCompare(b.date)});
+
+  var next30=all.filter(function(a){var d=daysDiff(a.date);return d<=30});
+  var later=all.filter(function(a){var d=daysDiff(a.date);return d>30});
+
+  var html='';
+  if(next30.length){
+    html+='<div class="upcoming-title">Próximos 30 días</div>';
+    next30.forEach(function(a){
+      html+='<div class="upcoming-item">'+
+        '<span class="upcoming-date">'+fmtDate(a.date)+'</span>'+
+        '<span class="upcoming-name">'+a.project+' <span style="color:var(--text-muted);font-size:11px">('+a.n+'/'+a.total+')</span></span>'+
+        '<span class="upcoming-amount">'+fmt(a.amount)+'</span>'+
+        getTag(a.date,'')+
+        '</div>';
+    });
+  }
+
+  if(later.length){
+    html+='<div class="upcoming-title" style="margin-top:24px">Después</div>';
+    var shown=later.slice(0,10);
+    shown.forEach(function(a){
+      html+='<div class="upcoming-item">'+
+        '<span class="upcoming-date">'+fmtDate(a.date)+'</span>'+
+        '<span class="upcoming-name">'+a.project+' <span style="color:var(--text-muted);font-size:11px">('+a.n+'/'+a.total+')</span></span>'+
+        '<span class="upcoming-amount">'+fmt(a.amount)+'</span>'+
+        getTag(a.date,'')+
+        '</div>';
+    });
+    if(later.length>10) html+='<div style="text-align:center;color:var(--text-muted);font-size:13px;padding:12px">+'+(later.length-10)+' cuotas más...</div>';
+  }
+
+  if(!all.length) html='<div style="text-align:center;color:var(--text-dim);padding:40px">🎉 No hay cuotas pendientes</div>';
+  document.getElementById('panel-upcoming').innerHTML=html;
+}
+
+function renderProjects(){
+  var html='';
+  PROJECTS.forEach(function(p,idx){
+    var paidCount=p.installments.filter(function(i){return i.status==='Paid'}).length;
+    var totalCount=p.installments.length;
+    var paidAmount=0;
+    p.installments.forEach(function(i){if(i.status==='Paid')paidAmount+=i.amount});
+    p.extras.forEach(function(e){paidAmount+=e.amount});
+    var remainAmount=0;
+    p.installments.forEach(function(i){if(i.status!=='Paid')remainAmount+=i.amount});
+    var pct=totalCount>0?(paidCount/totalCount*100):100;
+
+    var pipeIdx=PIPELINE.indexOf(p.status);
+    var pipeHtml='<div class="pipeline">';
+    PIPELINE.forEach(function(step,si){
+      var cls='pipe-step';
+      if(si<pipeIdx) cls+=' done';
+      else if(si===pipeIdx) cls+=' current';
+      pipeHtml+='<div class="'+cls+'">'+step+'</div>';
+    });
+    pipeHtml+='</div>';
+
+    var fillClass=pct===100?'fill-green':pct>50?'fill-accent':'fill-amber';
+
+    html+='<div class="project-card" id="card-'+p.id+'">';
+    html+='<div class="project-top" onclick="toggleProject(\''+p.id+'\')">';
+    html+='<div class="project-row">';
+    html+='<div><div class="project-name">'+p.name+'</div><div class="project-creator">'+p.creator+' · '+p.pledge+'</div></div>';
+    html+='<div class="project-total"><div class="amount">'+fmt(paidAmount)+'</div>'+(remainAmount>0?'<div class="remaining">-'+fmt(remainAmount)+'</div>':'')+'</div>';
+    html+='</div>';
+    html+='<div class="progress-bar"><div class="progress-fill '+fillClass+'" style="width:'+pct+'%"></div></div>';
+    html+=pipeHtml;
+    html+='</div>';
+
+    html+='<div class="project-details" id="details-'+p.id+'">';
+
+    html+='<div class="detail-section"><div class="detail-title">Estado del proyecto</div>';
+    html+='<select class="status-select" onchange="changeStatus(\''+p.id+'\',this.value)">';
+    PIPELINE.forEach(function(s){
+      html+='<option value="'+s+'"'+(s===p.status?' selected':'')+'>'+s+'</option>';
+    });
+    html+='</select></div>';
+
+    if(p.installments.length>1 || (p.installments.length===1 && p.installments[0].status!=='Paid')){
+      html+='<div class="detail-section"><div class="detail-title">Cuotas ('+paidCount+'/'+totalCount+')</div>';
+      p.installments.forEach(function(inst,ii){
+        html+='<div class="installment-row">'+
+          '<span class="inst-num">#'+inst.n+'</span>'+
+          '<span class="inst-date">'+fmtDateFull(inst.date)+'</span>'+
+          '<span class="inst-amount">'+fmt(inst.amount)+'</span>'+
+          '<select class="status-select inst-status" onchange="changeInstStatus(\''+p.id+'\','+ii+',this.value)">'+
+          '<option value="Paid"'+(inst.status==='Paid'?' selected':'')+'>✅ Pagado</option>'+
+          '<option value="Scheduled"'+(inst.status==='Scheduled'?' selected':'')+'>⏳ Pendiente</option>'+
+          '</select></div>';
+      });
+      html+='</div>';
+    }
+
+    if(p.extras.length){
+      html+='<div class="detail-section"><div class="detail-title">Costos extra</div>';
+      p.extras.forEach(function(e){
+        html+='<div class="extra-row"><span>'+e.label+'</span><span class="val">'+fmt(e.amount)+'</span></div>';
+      });
+      html+='</div>';
+    }
+
+    html+='<div class="detail-section"><div class="detail-title">Notas</div>';
+    html+='<textarea class="notes-area" placeholder="Agregar notas..." onchange="changeNotes(\''+p.id+'\',this.value)">'+p.notes+'</textarea>';
+    html+='</div>';
+
+    html+='</div></div>';
+  });
+  document.getElementById('panel-projects').innerHTML=html;
+}
+
+function renderCalendar(){
+  var byMonth={};
+  PROJECTS.forEach(function(p){
+    p.installments.forEach(function(inst){
+      if(inst.status==='Paid') return;
+      var key=monthKey(inst.date);
+      if(!byMonth[key]) byMonth[key]={items:[],total:0};
+      byMonth[key].items.push({project:p.name,date:inst.date,amount:inst.amount,n:inst.n,total:p.installments.length});
+      byMonth[key].total+=inst.amount;
+    });
+  });
+
+  var keys=Object.keys(byMonth).sort();
+  var html='';
+  keys.forEach(function(key){
+    var m=byMonth[key];
+    html+='<div class="month-group">';
+    html+='<div class="month-label">'+monthLabel(key)+' <span class="month-total">'+fmt(m.total)+'</span></div>';
+    m.items.sort(function(a,b){return a.date.localeCompare(b.date)});
+    m.items.forEach(function(a){
+      html+='<div class="upcoming-item">'+
+        '<span class="upcoming-date">'+fmtDate(a.date)+'</span>'+
+        '<span class="upcoming-name">'+a.project+' <span style="color:var(--text-muted);font-size:11px">('+a.n+'/'+a.total+')</span></span>'+
+        '<span class="upcoming-amount">'+fmt(a.amount)+'</span>'+
+        '</div>';
+    });
+    html+='</div>';
+  });
+
+  if(!keys.length) html='<div style="text-align:center;color:var(--text-dim);padding:40px">🎉 Todo pagado</div>';
+  document.getElementById('panel-calendar').innerHTML=html;
+}
+
+function showPanel(name){
+  document.querySelectorAll('.tab').forEach(function(t,i){
+    t.classList.toggle('active',(name==='upcoming'&&i===0)||(name==='projects'&&i===1)||(name==='calendar'&&i===2));
+  });
+  ['upcoming','projects','calendar'].forEach(function(p){
+    document.getElementById('panel-'+p).classList.toggle('active',p===name);
+  });
+}
+
+function toggleProject(id){
+  var el=document.getElementById('details-'+id);
+  el.classList.toggle('open');
+}
+
+function changeStatus(id,val){
+  var p=PROJECTS.find(function(x){return x.id===id});
+  p.status=val;
+  saveState();
+  renderProjects();
+}
+
+function changeInstStatus(id,idx,val){
+  var p=PROJECTS.find(function(x){return x.id===id});
+  p.installments[idx].status=val;
+  saveState();
+  updateStats();
+  renderAll();
+}
+
+function changeNotes(id,val){
+  var p=PROJECTS.find(function(x){return x.id===id});
+  p.notes=val;
+  saveState();
+}
+
+function renderAll(){
+  updateStats();
+  renderUpcoming();
+  renderProjects();
+  renderCalendar();
+}
+
+loadState();
+renderAll();
+</script>
+</body>
+</html>
